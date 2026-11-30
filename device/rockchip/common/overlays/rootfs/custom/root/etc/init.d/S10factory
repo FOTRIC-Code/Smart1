@@ -1,0 +1,149 @@
+#!/bin/sh
+#
+# S10factory — mount the factory UBI and bind the HSI directory onto it.
+#
+# The factory MTD sits in the gap between boot and rootfs and is omitted from
+# update.img, so a full firmware upgrade does not erase /etc/cfg/device/hsi.
+# An empty partition is formatted once. An existing UBI volume is never
+# formatted again.
+#
+# -b 1 is required. The default bad-block reserve is computed from the whole
+# SPI NAND, which on this 4MB partition leaves no free eraseblocks for a volume.
+
+FACTORY_NAME="factory"
+UBI_NUM=1
+FACTORY_MNT="/factory"
+HSI_SRC="${FACTORY_MNT}/device/hsi"
+HSI_DST="/etc/cfg/device/hsi"
+# One expected bad block per 1024 on the whole chip. Enough for this partition.
+UBI_MAX_BEB_PER1024=1
+
+log()
+{
+	echo "[Factory] $*" >&2
+}
+
+mtd_num()
+{
+	awk -v name="\"${FACTORY_NAME}\"" '
+		$NF == name {
+			gsub(":", "", $1)
+			sub("^mtd", "", $1)
+			print $1
+			exit
+		}
+	' /proc/mtd
+}
+
+mounted_on()
+{
+	awk -v mp="$1" '$2 == mp { found = 1 } END { exit !found }' /proc/mounts
+}
+
+ubi_attached()
+{
+	[ -c "/dev/ubi${UBI_NUM}" ]
+}
+
+# NAND reads must be page-sized. A 4-byte read fails and must not be treated
+# as "already formatted".
+# 0: UBI header present, or the page could not be read (do not format).
+# 1: a page was read and it is not an UBI header.
+has_ubi_magic()
+{
+	page="/tmp/factory-mtd-page"
+	dd if="/dev/mtd$1" bs=2048 count=1 of="${page}" 2>/dev/null || return 0
+	dd if="${page}" bs=4 count=1 2>/dev/null | grep -aq "UBI#"
+	ret=$?
+	rm -f "${page}"
+	return "${ret}"
+}
+
+volume_exists()
+{
+	local name_file
+
+	for name_file in /sys/class/ubi/ubi${UBI_NUM}_*/name; do
+		[ -f "${name_file}" ] || continue
+		[ "$(cat "${name_file}")" = "${FACTORY_NAME}" ] && return 0
+	done
+	return 1
+}
+
+attach()
+{
+	ubi_attached && return 0
+	ubiattach -m "$1" -d "${UBI_NUM}" -b "${UBI_MAX_BEB_PER1024}" /dev/ubi_ctrl
+}
+
+start()
+{
+	local num
+
+	num=$(mtd_num)
+	if [ -z "${num}" ]; then
+		log "MTD partition ${FACTORY_NAME} not found"
+		return 1
+	fi
+
+	if ! attach "${num}"; then
+		if has_ubi_magic "${num}"; then
+			log "UBI exists on mtd${num} but attach failed; not formatting"
+			return 1
+		fi
+		log "formatting empty mtd${num}"
+		ubiformat "/dev/mtd${num}" -y || return 1
+		attach "${num}" || return 1
+	fi
+
+	if ! volume_exists; then
+		ubimkvol "/dev/ubi${UBI_NUM}" -N "${FACTORY_NAME}" -m || return 1
+	fi
+
+	mkdir -p "${FACTORY_MNT}"
+	if ! mounted_on "${FACTORY_MNT}"; then
+		mount -t ubifs "ubi${UBI_NUM}:${FACTORY_NAME}" "${FACTORY_MNT}" || return 1
+	fi
+
+	# Create the HSI directory on the mounted UBIFS. Doing this before the
+	# mount creates it on rootfs, where the new filesystem then hides it.
+	mkdir -p "${HSI_SRC}" "${HSI_DST}"
+	if ! mounted_on "${HSI_DST}"; then
+		mount --bind "${HSI_SRC}" "${HSI_DST}" || return 1
+	fi
+
+	log "HSI directory bound from ${HSI_SRC}"
+	return 0
+}
+
+stop()
+{
+	if mounted_on "${HSI_DST}"; then
+		umount "${HSI_DST}" || return 1
+	fi
+	if mounted_on "${FACTORY_MNT}"; then
+		umount "${FACTORY_MNT}" || return 1
+	fi
+	if ubi_attached; then
+		ubidetach -d "${UBI_NUM}" /dev/ubi_ctrl || return 1
+	fi
+}
+
+case "$1" in
+	start)
+		start || exit 1
+		;;
+	stop)
+		stop || exit 1
+		;;
+	restart|reload)
+		stop || exit 1
+		start || exit 1
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart}"
+		exit 1
+		;;
+esac
+
+exit 0

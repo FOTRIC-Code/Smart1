@@ -1,0 +1,54 @@
+#!/bin/sh
+
+DAEMON="/usr/bin/net_app_mcp"
+PIDFILE="/var/run/net_app_mcp.pid"
+CFG="/etc/cfg/net_app_mcp/config.env"
+
+start() {
+	if [ ! -x "$DAEMON" ]; then
+		echo "net_app_mcp not installed, skip"
+		return 0
+	fi
+
+	if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+		echo "net_app_mcp already running"
+		return 0
+	fi
+
+	NET_APP_MCP_HOST=0.0.0.0
+	NET_APP_MCP_PORT=12000
+	NET_APP_MCP_RTP_PORT=8001
+	NET_APP_MCP_BASE_URL=http://127.0.0.1
+	if [ -f "$CFG" ]; then
+		. "$CFG"
+	fi
+	export NET_APP_MCP_HOST NET_APP_MCP_PORT NET_APP_MCP_RTP_PORT NET_APP_MCP_TOKEN NET_APP_MCP_BASE_URL NET_APP_MCP_ALLOWED_HOSTS
+
+	echo "Starting net_app_mcp"
+	start-stop-daemon -S -b -m -p "$PIDFILE" -x "$DAEMON"
+}
+
+stop() {
+	echo "Stopping net_app_mcp"
+	start-stop-daemon -K -p "$PIDFILE" 2>/dev/null || true
+	rm -f "$PIDFILE"
+}
+
+case "$1" in
+	start)
+		start
+		;;
+	stop)
+		stop
+		;;
+	restart|reload)
+		stop
+		start
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart}"
+		exit 1
+		;;
+esac
+
+exit 0

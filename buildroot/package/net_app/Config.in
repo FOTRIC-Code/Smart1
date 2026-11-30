@@ -1,0 +1,11 @@
+config BR2_PACKAGE_NET_APP
+	bool "net_app"
+	select BR2_PACKAGE_EMK
+	select BR2_PACKAGE_LIBUSB
+	select BR2_PACKAGE_OPENSSL
+	select BR2_PACKAGE_SQLITE
+	select BR2_PACKAGE_DOSFSTOOLS
+	select BR2_PACKAGE_DOSFSTOOLS_MKFS_FAT
+	help
+	  Parkia.Cube network application (HTTP API, provisioning, Wi-Fi, RTSP).
+	  BLE provisioning is handled by main_app.

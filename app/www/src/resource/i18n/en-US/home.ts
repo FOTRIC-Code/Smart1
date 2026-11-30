@@ -1,0 +1,15 @@
+export default {
+  online: 'Online',
+  offline: 'Offline',
+  streaming: 'Streaming',
+  streamingOff: 'Not streaming',
+  wifi: 'Wi-Fi',
+  ip: 'IP',
+  firmware: 'Firmware',
+  model: 'Model',
+  serial: 'Serial',
+  openLive: 'Open live view',
+  restart: 'Restart',
+  restarting: 'Restarting…',
+  loadFailed: 'Could not load device status',
+};

@@ -1,0 +1,61 @@
+<template>
+  <div class="flex flex-col justify-center page-container">
+    <div class="text-center">
+      <img alt="" />
+    </div>
+    <div class="text-center">
+      <h1 class="text-base text-gray-500">{{ $t('common.pageNotFound') }}</h1>
+      <n-button type="info" @click="goHome">{{ $t('common.backToHome') }}</n-button>
+    </div>
+  </div>
+</template>
+
+<script lang="ts" setup>
+  import { useRouter } from 'vue-router';
+  const router = useRouter();
+  function goHome() {
+    router.push('/');
+  }
+</script>
+
+<style lang="less" scoped>
+  .page-container {
+    width: 100%;
+    border-radius: 4px;
+    padding: 50px 0;
+    height: 100vh;
+
+    .text-center {
+      h1 {
+        color: #666;
+        padding: 20px 0;
+      }
+    }
+
+    img {
+      width: 350px;
+      margin: 0 auto;
+    }
+  }
+
+  html.is-mobile .page-container {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 100%;
+    min-height: 100dvh;
+    padding: 24px 16px;
+
+    img {
+      width: 100%;
+      max-width: 280px;
+      height: auto;
+    }
+
+    :deep(.n-button) {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+</style>

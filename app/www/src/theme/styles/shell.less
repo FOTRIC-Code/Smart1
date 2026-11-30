@@ -1,0 +1,117 @@
+/* Safe-area insets. Width rules belong under html.is-mobile, which
+   src/theme/breakpoints.ts toggles — do not add a max-width media query here. */
+:root {
+  --safe-top: 0px;
+  --safe-right: 0px;
+  --safe-bottom: 0px;
+  --safe-left: 0px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+html.is-mobile,
+html.is-mobile body,
+html.is-mobile #app {
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html.is-mobile #app {
+  position: relative;
+  min-height: 0;
+}
+
+/*
+ * Phone shell, always three regions:
+ *   1. header stays put and stays visible
+ *   2. bottom menu stays put and stays visible
+ *   3. only the middle scrolls
+ *
+ * Size the shell with top/right/bottom/left. An explicit height on this fixed
+ * box lets Chrome device mode push the bottom menu past the visible screen.
+ */
+html.is-mobile .mobile-shell {
+  position: fixed !important;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+html.is-mobile .mobile-shell-top {
+  z-index: 11;
+  flex-shrink: 0;
+  min-height: 0;
+  background: #fff;
+  padding-top: var(--safe-top, 0px);
+}
+
+html.is-mobile .mobile-shell-main {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* The page grows with its content. The shell middle is the only scroller,
+   so a page-level height/overflow cannot swallow the header or the menu. */
+html.is-mobile .mobile-shell-main > * {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+html.is-mobile .mobile-shell > .bottom-nav {
+  flex-shrink: 0;
+  min-height: calc(var(--bottom-nav-height, 56px) + var(--safe-bottom, 0px));
+}
+
+html.is-mobile .brand-lockup {
+  min-width: 0 !important;
+  width: auto !important;
+  justify-content: flex-start;
+  padding-left: 16px !important;
+  padding-right: 8px !important;
+  border-right-color: transparent !important;
+}
+
+html.is-mobile .layout-main {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  height: var(--header-height) !important;
+}
+
+html.is-mobile .n-layout-header {
+  flex-shrink: 0;
+}
+
+html.is-mobile-landscape .layout--immersive .live-page,
+html.is-mobile-landscape .layout--immersive .live-page .video-area {
+  height: 100%;
+  min-height: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+html.is-mobile-landscape .layout--immersive .live-video {
+  border-radius: 0;
+}

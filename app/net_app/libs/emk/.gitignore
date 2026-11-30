@@ -1,0 +1,14 @@
+build/
+build-*/
+records/
+.vs/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CMakeUserPresets.json
+*.user
+*.obj
+*.exe
+*.lib
+*.pdb
+*.ilk
